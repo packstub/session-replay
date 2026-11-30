@@ -530,7 +530,9 @@ class Assist
 
                 $query->orWhereIn('replay_session_id', SessionReplay::visibleTo(ReplaySession::query(), $agent)->select('id'));
             })
-            ->with(['session', 'user'])
+            // The recording's person too: userLabelUsing() and canAssistUsing() get the recording, and a list of several
+            // would load each person on its own (or fail under Model::preventLazyLoading()).
+            ->with(['session.user', 'user'])
             ->oldest()
             ->limit(max(200, (int) config('session-replay.assist.max_open_requests', 100) + 50))
             ->get()

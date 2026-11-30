@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -670,4 +671,22 @@ it('writes the grants log under the request\'s write lock, taken before it reads
     // Right after the lock: the read of the log the write appends to.
     expect($lock)->toBeInt()->and($write)->toBeInt()->and($lock)->toBeLessThan($write)
         ->and($sql[$lock + 1])->toStartWith('select * from "replay_assist_requests"');
+});
+
+it('names the people of a queue of requests with userLabelUsing() without loading each one lazily', function () {
+    $this->ask($this->browser($this->user(['email' => 'ada@example.com'])))->assertCreated();
+    $this->ask($this->browser($this->user(['email' => 'grace@example.com'])))->assertCreated();
+
+    SessionReplay::userLabelUsing(fn (ReplaySession $session): ?string => 'Named '.$session->user?->email);
+    Model::preventLazyLoading();
+
+    try {
+        $this->actingAs($this->staff());
+
+        $labels = collect($this->getJson(route('session-replay.assist.queue'))->assertOk()->json('requests'))->pluck('user.label')->sort()->values()->all();
+
+        expect($labels)->toBe(['Named ada@example.com', 'Named grace@example.com']);
+    } finally {
+        Model::preventLazyLoading(false);
+    }
 });
