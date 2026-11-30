@@ -2,6 +2,10 @@
 
 All notable changes to `packstub/session-replay` are documented here.
 
+## Unreleased
+
+- The multi-tenant docs now cover a full stancl/tenancy setup, checked end to end on stancl 3 and 4: a disk of the recordings' own that tenancy leaves alone (the fix for chunks that answer 404), tenancy on the upload routes for Assist, and the Filament panel
+
 ## 1.3.2 — 2026-11-28
 
 - The viewer finds the recorded people in a database-per-tenant app: users without a connection of their own now load on the app's default connection (the tenant's), not on the replay tables' central one
