@@ -2,6 +2,10 @@
 
 All notable changes to `packstub/session-replay` are documented here.
 
+## Unreleased
+
+- A central console of a database-per-tenant app lists every workspace's recordings again: a person whose table is not on the current connection is shown by key (or by your own label) instead of the page failing
+
 ## 1.3.2 — 2026-11-28
 
 - The viewer finds the recorded people in a database-per-tenant app: users without a connection of their own now load on the app's default connection (the tenant's), not on the replay tables' central one
