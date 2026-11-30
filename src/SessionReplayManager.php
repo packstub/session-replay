@@ -51,6 +51,8 @@ class SessionReplayManager
 
     protected ?Closure $canAssistUsing = null;
 
+    protected ?Closure $userLabelUsing = null;
+
     /** Narrow who is recorded: fn (?Model $user, Request $request): bool. */
     public function recordWhen(Closure $callback): static
     {
@@ -129,6 +131,33 @@ class SessionReplayManager
         $url = ($this->logUrlUsing)($marker);
 
         return is_string($url) && $url !== '' ? $url : null;
+    }
+
+    /**
+     * How the built-in viewer names a person (the list, the player page, Assist's pages): fn (ReplaySession $session):
+     * ?string. Null or an empty string falls through to viewer.user_label, then #key.
+     */
+    public function userLabelUsing(Closure $callback): static
+    {
+        $this->userLabelUsing = $callback;
+
+        return $this;
+    }
+
+    /**
+     * The label userLabelUsing() gives for this recording's person, or null without one.
+     *
+     * @internal
+     */
+    public function userLabelFor(ReplaySession $session): ?string
+    {
+        if ($this->userLabelUsing === null) {
+            return null;
+        }
+
+        $label = ($this->userLabelUsing)($session);
+
+        return is_scalar($label) && (string) $label !== '' ? (string) $label : null;
     }
 
     /**

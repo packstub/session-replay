@@ -100,7 +100,7 @@ SessionReplay::check($session, $user);  // for someone else
 | `viewer.middleware` | `['web', 'auth']` | In front of the gate, for the pages and the data routes |
 | `viewer.guard` | `null` | The guard whose user is handed to the gate (`null`: the default guard); a plain `auth` in `viewer.middleware` then asks this guard too |
 | `viewer.per_page` | `25` | Recordings per page |
-| `viewer.user_label` | `email` | The attribute shown for a person; falls back to `#id`, and to "Guest" |
+| `viewer.user_label` | `email` | The attribute shown for a person, after [`userLabelUsing()`](#naming-people); falls back to `#id`, and to "Guest" |
 | `viewer.autoplay` | `false` | Start playing as soon as the player is ready; with `?t=` or `?at=`, from that moment |
 
 With a guard of its own, set the guard; the `auth` middleware follows it (`auth:admin`), so the login and the gate ask the same guard:
@@ -112,6 +112,18 @@ With a guard of its own, set the guard; the `auth` middleware follows it (`auth:
 ```
 
 A middleware list that names a guard itself (`auth:staff`) is left as it is.
+
+### Naming people
+
+The list, the player page and Assist's pages name a person by `viewer.user_label` (`email`), or `#key` when their model cannot be loaded. Name them your own way with `userLabelUsing()`, which gets the recording and may return null to fall through to the default:
+
+```php
+use Packstub\SessionReplay\Models\ReplaySession;
+
+SessionReplay::userLabelUsing(fn (ReplaySession $session): ?string => $session->user?->full_name);
+```
+
+On a central console of a database-per-tenant app, the people live in their tenant's database; look each one up there ([Multi-tenant apps](multi-tenancy.md#a-central-console)). In a Filament panel, Filament Session Replay's `SessionReplayPlugin::make()->userLabelUsing()` names them in the panel.
 
 The viewer's own pages are never recorded.
 

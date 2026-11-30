@@ -14,6 +14,7 @@ use Packstub\SessionReplay\SessionReplayManager;
  * @method static \Packstub\SessionReplay\SessionReplayManager urlUsing(\Closure $callback)
  * @method static \Packstub\SessionReplay\SessionReplayManager logUrlUsing(\Closure $callback)
  * @method static \Packstub\SessionReplay\SessionReplayManager visibleUsing(\Closure $callback)
+ * @method static \Packstub\SessionReplay\SessionReplayManager userLabelUsing(\Closure $callback)
  * @method static \Packstub\SessionReplay\SessionReplayManager canAssistUsing(\Closure $callback)
  * @method static bool canAssist(mixed $agent, \Packstub\SessionReplay\Models\ReplaySession|null $session, \Packstub\SessionReplay\Models\AssistRequest $request)
  * @method static bool assistsWithoutRecording(bool $ofAWorkspace = false, bool $agentInIt = false)

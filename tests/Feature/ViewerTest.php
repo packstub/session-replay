@@ -10,9 +10,11 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use Packstub\SessionReplay\Facades\SessionReplay;
+use Packstub\SessionReplay\Models\AssistRequest;
 use Packstub\SessionReplay\Models\ReplayMarker;
 use Packstub\SessionReplay\Models\ReplaySession;
 use Packstub\SessionReplay\Models\ReplaySessionAsset;
+use Packstub\SessionReplay\Support\Assist;
 use Packstub\SessionReplay\Tests\Fixtures\Models\Team;
 use Packstub\SessionReplay\Tests\Fixtures\Policies\ReplaySessionPolicy;
 
@@ -440,4 +442,35 @@ it('looks up the recorded people on the default connection, not the replay table
     } finally {
         DB::setDefaultConnection('sqlite');
     }
+});
+
+it('names people with userLabelUsing() in the list and the player page, and falls through on null', function () {
+    Gate::define('viewSessionReplay', fn ($user) => true);
+
+    $ada = $this->user(['email' => 'ada@example.com']);
+    $grace = $this->user(['email' => 'grace@example.com']);
+    $named = $this->recording($ada, []);
+    $this->recording($grace, []);
+
+    SessionReplay::userLabelUsing(fn (ReplaySession $session): ?string => $session->user_id === (string) $ada->id ? 'Ada Lovelace' : null);
+
+    $this->actingAs($ada);
+
+    $this->get(route('session-replay.index'))->assertSee('Ada Lovelace')->assertDontSee('ada@example.com')->assertSee('grace@example.com');
+    $this->get(route('session-replay.show', $named))->assertSee('Ada Lovelace');
+});
+
+it('names the person of an Assist request with userLabelUsing(), with or without a recording', function () {
+    $ada = $this->user(['email' => 'ada@example.com']);
+    $recording = $this->recording($ada, []);
+
+    SessionReplay::userLabelUsing(fn (ReplaySession $session): ?string => $session->user_id === null ? null : 'Person '.$session->user_id.' of '.($session->tenant_id ?? 'none'));
+
+    $assist = app(Assist::class);
+    $withRecording = (new AssistRequest)->forceFill(['session_id' => $recording->id, 'user_type' => $ada->getMorphClass(), 'user_id' => (string) $ada->id]);
+    $without = (new AssistRequest)->forceFill(['user_type' => $ada->getMorphClass(), 'user_id' => '7', 'tenant_type' => 'team', 'tenant_id' => '3']);
+
+    expect($assist->userLabel($withRecording))->toBe('Person '.$ada->id.' of none')
+        ->and($assist->userLabel($without))->toBe('Person 7 of 3')
+        ->and($assist->userLabel(new AssistRequest))->toBe('Guest');
 });

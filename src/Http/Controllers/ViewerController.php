@@ -96,6 +96,10 @@ class ViewerController
 
     protected function userLabel(ReplaySession $session): string
     {
+        if (($label = SessionReplay::userLabelFor($session)) !== null) {
+            return $label;
+        }
+
         if ($session->user_id === null) {
             return __('session-replay::viewer.guest');
         }
