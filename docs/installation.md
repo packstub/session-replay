@@ -16,7 +16,7 @@ To see it working before you install it, the [demo app](https://github.com/packs
 
 ## Install
 
-Recordings and their index go to your default database connection. If they belong somewhere else (a central connection in a multi-tenant app), set `SESSION_REPLAY_DB_CONNECTION` first, because the install command offers to run the migrations; see [Storage](storage.md#multi-tenant-apps).
+Recordings and their index go to your default database connection. If they belong somewhere else (a central connection in a multi-tenant app), set `SESSION_REPLAY_DB_CONNECTION` first, because the install command offers to run the migrations; see [Multi-tenant apps](multi-tenancy.md#tables-on-the-central-connection).
 
 ```bash
 composer require packstub/session-replay
@@ -29,7 +29,7 @@ The install command:
 2. offers to run the migrations (seven tables: `replay_sessions`, `replay_chunks`, `replay_markers`, `replay_assets`, `replay_session_assets`, `replay_asset_owners`, `replay_assist_requests`),
 3. publishes `app/Providers/SessionReplayServiceProvider.php` with the `viewSessionReplay` gate in it and registers it in `bootstrap/providers.php`.
 
-Migrations also run with a plain `php artisan migrate` (upgrading from 1.0: the `replay_asset_owners` table and `replay_sessions.write_key` are new, run it); set `run_migrations` to `false` to publish and run them yourself (see [Storage](storage.md#multi-tenant-apps)).
+Migrations also run with a plain `php artisan migrate` (upgrading from 1.0: the `replay_asset_owners` table and `replay_sessions.write_key` are new, run it); set `run_migrations` to `false` to publish and run them yourself (see [Multi-tenant apps](multi-tenancy.md#tables-on-the-central-connection)).
 
 ## Record a page
 

@@ -32,7 +32,8 @@ In a Filament panel, [Filament Session Replay](https://github.com/packstub/filam
 | [Recording](recording.md) | The directive and its options, who is recorded, sessions and sampling, markers, the browser API, Livewire, CSP, known limits |
 | [Privacy](privacy.md) | What is and is not recorded, masking and blocking, consent, guests, retention, wording for a privacy policy |
 | [Watching replays](watching.md) | The `viewSessionReplay` gate, the built-in viewer, the player component, links, models and scopes |
-| [Storage](storage.md) | Disk layout, the tables, multi-tenant apps, sizes and limits, pruning, S3 |
+| [Storage](storage.md) | Disk layout, the tables, sizes and limits, pruning, S3 |
+| [Multi-tenant apps](multi-tenancy.md) | Filament's own tenancy, stancl/tenancy (one database or one per tenant), spatie/laravel-multitenancy, a central console |
 | [Error tracking](error-tracking.md) | The recording in Laravel's `Context`, and where it shows up |
 | [Standalone frontend](standalone.md) | The npm package for a Vue or React app on its own origin: the token route, CORS, the log-context header, Vue and React examples |
 | [Assist](assist.md) | Help requests in both directions, who may help, the routes, the timeouts, the events, with and without Holler |

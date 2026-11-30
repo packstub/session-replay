@@ -4,7 +4,7 @@ All notable changes to `packstub/session-replay` are documented here.
 
 ## Unreleased
 
-- The multi-tenant docs now cover a full stancl/tenancy setup, checked end to end on stancl 3 and 4: a disk of the recordings' own that tenancy leaves alone (the fix for chunks that answer 404), tenancy on the upload routes for Assist, and the Filament panel
+- A new [Multi-tenant apps](docs/multi-tenancy.md) guide, each setup checked end to end: Filament's own tenancy, stancl/tenancy with one database or one per tenant, spatie/laravel-multitenancy, and a central console for operators (including a disk of the recordings' own, the fix for chunks that answer 404 under stancl)
 
 ## 1.3.2 — 2026-11-28
 
