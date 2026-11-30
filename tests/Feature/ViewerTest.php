@@ -15,6 +15,7 @@ use Packstub\SessionReplay\Models\ReplayMarker;
 use Packstub\SessionReplay\Models\ReplaySession;
 use Packstub\SessionReplay\Models\ReplaySessionAsset;
 use Packstub\SessionReplay\Tests\Fixtures\Models\Team;
+use Packstub\SessionReplay\Tests\Fixtures\Models\User;
 use Packstub\SessionReplay\Tests\Fixtures\Policies\ReplaySessionPolicy;
 
 it('lets nobody in outside the local environment until the app defines the gate', function () {
@@ -406,6 +407,23 @@ it('lists recordings whose people live in another database by key, instead of fa
         $this->actingAs($viewer);
         expect(ReplaySession::query()->with('user')->findOrFail($session->id)->user)->toBeNull()
             ->and(ReplaySession::query()->findOrFail($session->id)->user)->toBeNull();
+
+        // A model on a connection that cannot open here (spatie's tenant connection, no database outside a tenant).
+        config()->set('database.connections.tenant', ['driver' => 'sqlite', 'database' => null, 'prefix' => '']);
+        DB::purge('tenant');
+        $onTenant = new class extends User
+        {
+            protected $connection = 'tenant';
+
+            protected $table = 'users';
+        };
+        Relation::morphMap(['tenant-user' => $onTenant::class]);
+        ReplaySession::query()->whereKey($session->id)->update(['user_type' => 'tenant-user']);
+
+        expect(ReplaySession::query()->with('user')->findOrFail($session->id)->user)->toBeNull()
+            ->and(ReplaySession::query()->findOrFail($session->id)->user)->toBeNull();
+
+        ReplaySession::query()->whereKey($session->id)->update(['user_type' => $customer->getMorphClass()]);
 
         // Any other database error still fails as usual: here a users table without the key.
         DB::connection('central')->getSchemaBuilder()->create('users', fn (Blueprint $table) => $table->string('uuid'));
