@@ -145,6 +145,17 @@ class SessionReplayManager
     }
 
     /**
+     * Whether userLabelUsing() names people: the lists then load each recording's workspace with it, which a label
+     * (the person looked up in their tenant) usually reads.
+     *
+     * @internal
+     */
+    public function labelsPeople(): bool
+    {
+        return $this->userLabelUsing !== null;
+    }
+
+    /**
      * The label userLabelUsing() gives for this recording's person, or null without one.
      *
      * @internal

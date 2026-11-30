@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Arr;
@@ -449,15 +450,23 @@ it('names people with userLabelUsing() in the list and the player page, and fall
 
     $ada = $this->user(['email' => 'ada@example.com']);
     $grace = $this->user(['email' => 'grace@example.com']);
-    $named = $this->recording($ada, []);
+    $acme = $this->team('Acme');
+    $named = $this->recording($ada, ['tenant_type' => $acme->getMorphClass(), 'tenant_id' => (string) $acme->id]);
+    $this->recording($grace, []);
     $this->recording($grace, []);
 
-    SessionReplay::userLabelUsing(fn (ReplaySession $session): ?string => $session->user_id === (string) $ada->id ? 'Ada Lovelace' : null);
+    // The workspace is loaded with the list, so a label that reads it works under strict lazy loading too.
+    SessionReplay::userLabelUsing(fn (ReplaySession $session): ?string => $session->user_id === (string) $ada->id ? 'Ada Lovelace of '.$session->tenant?->name : null);
+    Model::preventLazyLoading();
 
-    $this->actingAs($ada);
+    try {
+        $this->actingAs($ada);
 
-    $this->get(route('session-replay.index'))->assertSee('Ada Lovelace')->assertDontSee('ada@example.com')->assertSee('grace@example.com');
-    $this->get(route('session-replay.show', $named))->assertSee('Ada Lovelace');
+        $this->get(route('session-replay.index'))->assertOk()->assertSee('Ada Lovelace of Acme')->assertDontSee('ada@example.com')->assertSee('grace@example.com');
+        $this->get(route('session-replay.show', $named))->assertSee('Ada Lovelace of Acme');
+    } finally {
+        Model::preventLazyLoading(false);
+    }
 });
 
 it('names the person of an Assist request with userLabelUsing(), with or without a recording', function () {

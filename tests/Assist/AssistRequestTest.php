@@ -674,10 +674,13 @@ it('writes the grants log under the request\'s write lock, taken before it reads
 });
 
 it('names the people of a queue of requests with userLabelUsing() without loading each one lazily', function () {
+    $acme = $this->team('Acme');
     $this->ask($this->browser($this->user(['email' => 'ada@example.com'])))->assertCreated();
     $this->ask($this->browser($this->user(['email' => 'grace@example.com'])))->assertCreated();
+    ReplaySession::query()->update(['tenant_type' => $acme->getMorphClass(), 'tenant_id' => (string) $acme->id]);
 
-    SessionReplay::userLabelUsing(fn (ReplaySession $session): ?string => 'Named '.$session->user?->email);
+    // A label that looks the person up in their workspace, as on a central console.
+    SessionReplay::userLabelUsing(fn (ReplaySession $session): ?string => $session->user?->email.' of '.$session->tenant?->name);
     Model::preventLazyLoading();
 
     try {
@@ -685,7 +688,7 @@ it('names the people of a queue of requests with userLabelUsing() without loadin
 
         $labels = collect($this->getJson(route('session-replay.assist.queue'))->assertOk()->json('requests'))->pluck('user.label')->sort()->values()->all();
 
-        expect($labels)->toBe(['Named ada@example.com', 'Named grace@example.com']);
+        expect($labels)->toBe(['ada@example.com of Acme', 'grace@example.com of Acme']);
     } finally {
         Model::preventLazyLoading(false);
     }

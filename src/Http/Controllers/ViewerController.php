@@ -28,7 +28,7 @@ class ViewerController
         $live = $request->boolean('live');
 
         $sessions = SessionReplay::visibleTo(ReplaySession::query())
-            ->with('user')
+            ->with(SessionReplay::labelsPeople() ? ['user', 'tenant'] : ['user'])
             ->withExists(['markers as reported' => fn ($query) => $query->where('type', ReplayMarker::REPORT)])
             ->when($this->text($request->query('user')), fn ($query, string $user) => $query->where('user_id', $user))
             ->when($request->boolean('errors'), fn ($query) => $query->withErrors())
