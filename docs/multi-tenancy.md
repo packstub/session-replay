@@ -41,7 +41,7 @@ SESSION_REPLAY_DB_CONNECTION=central
 
 With `run_migrations` off, publish the migrations and run them where your central migrations live (`php artisan vendor:publish --tag=session-replay-migrations`). The models and the migrations both follow `storage.connection`. For Assist, set `holler.connection` (`HOLLER_DB_CONNECTION`) to the same connection.
 
-The people stay where they are: the recorded user, the workspace and the impersonator load on their model's own connection, or on the default one when the model declares none, so a user in a tenant's database is found once that tenant is initialised. Where a person cannot be reached at all (a central console, with no tenant initialised), the list shows them by key, or by your own label ([A central console](#a-central-console)).
+The people stay where they are: the recorded user, the workspace and the impersonator load on their model's own connection, or on the default one when the model declares none, so a user in a tenant's database is found once that tenant is initialised. Where a person cannot be reached at all (a central console, with no tenant initialised), the viewer shows them by key, or by your own label ([A central console](#a-central-console)).
 
 ## A disk of its own
 
@@ -125,7 +125,8 @@ The panel's tenant is in every recording made in it, and the Sessions resource l
 
 ```php
 Gate::define('viewSessionReplay', fn ($user, ?ReplaySession $session = null): bool => $user->is_support
-    && ($session === null || $user->teams()->whereKey($session->tenant_id)->exists()));
+    && ($session === null || ($session->tenant_type === (new Team)->getMorphClass()
+        && $user->teams()->whereKey($session->tenant_id)->exists())));
 ```
 
 ## A central console
@@ -135,9 +136,11 @@ Operators who watch every workspace from the central domain (an operator panel, 
 - **Routes that work with and without a tenant.** With stancl, make `viewer.middleware` universal: `['web', 'universal', InitializeTenancyByDomain::class, 'auth:web,operator']` (on stancl 3, turn on `Stancl\Tenancy\Features\UniversalRoutes` and register an empty `universal` middleware group; stancl 4 has both built in). spatie needs nothing: it initialises no tenant on the central domain.
 - **The operators' guard.** `auth:web,operator` lets either sign in; the gate is handed whoever did. Give the operators a model and guard of their own, on the central connection.
 - **The gate**, let them through first: `if ($user instanceof Operator) return true;`, and `visibleUsing()` leaves their query alone.
-- **The people's names.** With a database per tenant, the people are not on the central connection; the list shows them by key (Session Replay 1.3.3 or later) unless you name them, for example by looking each one up in their tenant:
+- **The people's names.** With a database per tenant, the people are not on the central connection, so the viewer shows them by key (Session Replay 1.4.0 or later; earlier versions fail the page) unless you name them, for example by looking each one up in their tenant. For the built-in viewer and Assist's pages (Session Replay 1.4.0 or later):
 
   ```php
-  SessionReplayPlugin::make()->userLabelUsing(fn (ReplaySession $session): ?string => $session->user_id === null ? null
+  SessionReplay::userLabelUsing(fn (ReplaySession $session): ?string => $session->user_id === null ? null
       : $session->tenant?->run(fn () => User::find($session->user_id)?->email)); // execute() with spatie
   ```
+
+  In a Filament panel, give the same closure to the plugin: `SessionReplayPlugin::make()->userLabelUsing(...)`.
