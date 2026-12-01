@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Blade;
@@ -14,6 +15,7 @@ use Packstub\SessionReplay\Models\ReplayMarker;
 use Packstub\SessionReplay\Models\ReplaySession;
 use Packstub\SessionReplay\Models\ReplaySessionAsset;
 use Packstub\SessionReplay\Tests\Fixtures\Models\Team;
+use Packstub\SessionReplay\Tests\Fixtures\Models\User;
 use Packstub\SessionReplay\Tests\Fixtures\Policies\ReplaySessionPolicy;
 
 it('lets nobody in outside the local environment until the app defines the gate', function () {
@@ -387,6 +389,48 @@ it('answers an id that is no recording like one the gate denies', function () {
     $this->getJson(route('session-replay.manifest', (string) Str::uuid()))->assertForbidden();
     $this->get(route('session-replay.chunk', [(string) Str::uuid(), 0]))->assertForbidden();
     $this->get(route('session-replay.asset', [(string) Str::uuid(), str_repeat('a', 64)]))->assertForbidden();
+});
+
+it('lists recordings whose people live in another database by key, instead of failing', function () {
+    Gate::define('viewSessionReplay', fn () => true);
+
+    // A central console of a database-per-tenant app: no tenant initialised, so the default connection has no users table.
+    config()->set('session-replay.storage.connection', 'sqlite');
+    $viewer = $this->user();
+    $customer = $this->user(['email' => 'customer@example.com']);
+    $session = $this->recording($customer);
+
+    config()->set('database.connections.central', ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
+    DB::setDefaultConnection('central');
+
+    try {
+        $this->actingAs($viewer);
+        expect(ReplaySession::query()->with('user')->findOrFail($session->id)->user)->toBeNull()
+            ->and(ReplaySession::query()->findOrFail($session->id)->user)->toBeNull();
+
+        // A model on a connection that cannot open here (spatie's tenant connection, no database outside a tenant).
+        config()->set('database.connections.tenant', ['driver' => 'sqlite', 'database' => null, 'prefix' => '']);
+        DB::purge('tenant');
+        $onTenant = new class extends User
+        {
+            protected $connection = 'tenant';
+
+            protected $table = 'users';
+        };
+        Relation::morphMap(['tenant-user' => $onTenant::class]);
+        ReplaySession::query()->whereKey($session->id)->update(['user_type' => 'tenant-user']);
+
+        expect(ReplaySession::query()->with('user')->findOrFail($session->id)->user)->toBeNull()
+            ->and(ReplaySession::query()->findOrFail($session->id)->user)->toBeNull();
+
+        ReplaySession::query()->whereKey($session->id)->update(['user_type' => $customer->getMorphClass()]);
+
+        // Any other database error still fails as usual: here a users table without the key.
+        DB::connection('central')->getSchemaBuilder()->create('users', fn (Blueprint $table) => $table->string('uuid'));
+        expect(fn () => ReplaySession::query()->with('user')->findOrFail($session->id))->toThrow(QueryException::class);
+    } finally {
+        DB::setDefaultConnection('sqlite');
+    }
 });
 
 it('looks up the recorded people on the default connection, not the replay tables\' own', function () {
