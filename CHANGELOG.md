@@ -6,6 +6,7 @@ All notable changes to `packstub/session-replay` are documented here.
 
 - A new [Multi-tenant apps](docs/multi-tenancy.md) guide, each setup checked end to end: Filament's own tenancy, stancl/tenancy with one database or one per tenant, spatie/laravel-multitenancy, and a central console for operators (including a disk of the recordings' own, the fix for chunks that answer 404 under stancl)
 - A central console of a database-per-tenant app lists every workspace's recordings again: a person whose table is not on the current connection is shown by key (or by your own label) instead of the page failing
+- Name people in the built-in viewer and Assist's pages your own way with `SessionReplay::userLabelUsing()`, for example on a central console where every person lives in a tenant's database
 
 ## 1.3.2 — 2026-11-28
 

@@ -530,7 +530,9 @@ class Assist
 
                 $query->orWhereIn('replay_session_id', SessionReplay::visibleTo(ReplaySession::query(), $agent)->select('id'));
             })
-            ->with(['session', 'user'])
+            // The recording's person too (and its workspace for userLabelUsing()): canAssistUsing() and the label get
+            // the recording, and a list of several would load each on its own (or fail under Model::preventLazyLoading()).
+            ->with(SessionReplay::labelsPeople() ? ['session.user', 'session.tenant', 'user'] : ['session.user', 'user'])
             ->oldest()
             ->limit(max(200, (int) config('session-replay.assist.max_open_requests', 100) + 50))
             ->get()
@@ -1120,9 +1122,23 @@ class Assist
         ];
     }
 
-    /** viewer.user_label of the person, #key without a model, "Guest" for nobody. */
+    /**
+     * The person named like the viewer's list names them: userLabelUsing() with the request's recording (an unsaved
+     * one of the person when there is none), then viewer.user_label, #key without a model, "Guest" for nobody.
+     */
     public function userLabel(AssistRequest $request): string
     {
+        $session = $request->session instanceof ReplaySession ? $request->session : (new ReplaySession)->forceFill([
+            'user_type' => $request->user_type,
+            'user_id' => $request->user_id,
+            'tenant_type' => $request->tenant_type,
+            'tenant_id' => $request->tenant_id,
+        ]);
+
+        if (($label = SessionReplay::userLabelFor($session)) !== null) {
+            return $label;
+        }
+
         if ($request->user_id === null) {
             return __('session-replay::viewer.guest');
         }

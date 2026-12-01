@@ -28,7 +28,7 @@ class ViewerController
         $live = $request->boolean('live');
 
         $sessions = SessionReplay::visibleTo(ReplaySession::query())
-            ->with('user')
+            ->with(SessionReplay::labelsPeople() ? ['user', 'tenant'] : ['user'])
             ->withExists(['markers as reported' => fn ($query) => $query->where('type', ReplayMarker::REPORT)])
             ->when($this->text($request->query('user')), fn ($query, string $user) => $query->where('user_id', $user))
             ->when($request->boolean('errors'), fn ($query) => $query->withErrors())
@@ -96,6 +96,10 @@ class ViewerController
 
     protected function userLabel(ReplaySession $session): string
     {
+        if (($label = SessionReplay::userLabelFor($session)) !== null) {
+            return $label;
+        }
+
         if ($session->user_id === null) {
             return __('session-replay::viewer.guest');
         }
