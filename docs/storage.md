@@ -75,63 +75,7 @@ SessionReplay::userUsing(fn ($request) => auth('customer')->user());
 
 The closures run when the page renders, where the tenant is known (a subdomain, a path segment, a panel). Their results are signed into the token the recorder uploads with, so the ingest route needs no tenancy middleware.
 
-In a **database-per-tenant** app, keep the tables on the central connection, so operators see every workspace in one place and no tenant database grows with recordings:
-
-```dotenv
-SESSION_REPLAY_DB_CONNECTION=central
-```
-
-```php
-'storage' => ['connection' => env('SESSION_REPLAY_DB_CONNECTION')],
-'run_migrations' => false,
-```
-
-With `run_migrations` off, publish the migrations and run them where your central migrations live:
-
-```bash
-php artisan vendor:publish --tag=session-replay-migrations
-```
-
-The models and the migrations both follow `storage.connection`. Keep the disk central too.
-
-The people stay where they are: the recorded user, the workspace and the impersonator load on their model's own connection, or on the default one when the model declares none. With [stancl/tenancy](https://tenancyforlaravel.com), users that live in each tenant's database are found once tenancy is initialised, so run your tenancy middleware before `auth` on the viewer:
-
-```php
-use Stancl\Tenancy\Middleware\InitializeTenancyByDomain;
-
-'viewer' => ['middleware' => ['web', InitializeTenancyByDomain::class, 'auth']],
-```
-
-Then return the tenant model itself from `tenantUsing()` (not its id: a bare id is dropped), and keep each workspace to its own recordings in both places, the gate for a single recording and `visibleUsing()` for the list. The list rule alone is not enough: the player and its files ask only the gate, and a recording of another workspace would show the person of this workspace who has the same id.
-
-```php
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Gate;
-use Packstub\SessionReplay\Models\ReplaySession;
-
-SessionReplay::tenantUsing(fn ($request) => tenant());
-
-Gate::define('viewSessionReplay', function ($user, ?ReplaySession $session = null): bool {
-    $tenant = tenant();
-
-    if ($tenant === null || ! $user->is_support) { // is_support: your own rule
-        return false;
-    }
-
-    // No recording: the gate is asked for the list itself, which visibleUsing() below scopes to the tenant.
-    if ($session === null) {
-        return true;
-    }
-
-    return $session->tenant_type === $tenant->getMorphClass()
-        && $session->tenant_id === (string) $tenant->getKey();
-});
-
-SessionReplay::visibleUsing(function (Builder $query): void {
-    $query->where('tenant_type', tenant()->getMorphClass())
-        ->where('tenant_id', (string) tenant()->getKey());
-});
-```
+With a database per tenant, the tables go on the central connection (`SESSION_REPLAY_DB_CONNECTION=central`), and with a tenancy package that moves disks per tenant, the recordings get a disk of their own. [Multi-tenant apps](multi-tenancy.md) has the whole setup for Filament's own tenancy, stancl/tenancy (one database or one per tenant), spatie/laravel-multitenancy and a central console.
 
 ## Sizes
 
