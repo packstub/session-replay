@@ -60,6 +60,9 @@ const STATE = (process.env.SESSION_REPLAY_E2E_STATE ||= ownState());
 export default defineConfig({
     testDir: 'tests/e2e',
     timeout: 120_000,
+    // The whole run on CI: a test that hangs past its own timeout (a browser that never closes) fails the run with
+    // a report instead of holding the runner until the job is cancelled.
+    globalTimeout: process.env.CI ? 12 * 60_000 : 0,
     expect: { timeout: 20_000 },
     // One worker: the tests share the workbench database.
     workers: 1,
@@ -86,6 +89,10 @@ export default defineConfig({
         url: `${BASE_URL}/login`,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
+        // SIGTERM, not Playwright's default SIGKILL: since Laravel 13.46 `serve` with PHP_CLI_SERVER_WORKERS runs the
+        // server in a process group of its own and stops it in its signal handler. Killed outright it leaves the
+        // server and its workers running with this pipe open, and the teardown waits for them for ever.
+        gracefulShutdown: { signal: 'SIGTERM', timeout: 15_000 },
         stdout: 'ignore',
         stderr: 'pipe',
     }, {
