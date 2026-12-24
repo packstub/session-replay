@@ -89,6 +89,10 @@ export default defineConfig({
         url: `${BASE_URL}/login`,
         reuseExistingServer: !process.env.CI,
         timeout: 180_000,
+        // SIGTERM, not Playwright's default SIGKILL: since Laravel 13.46 `serve` with PHP_CLI_SERVER_WORKERS runs the
+        // server in a process group of its own and stops it in its signal handler. Killed outright it leaves the
+        // server and its workers running with this pipe open, and the teardown waits for them for ever.
+        gracefulShutdown: { signal: 'SIGTERM', timeout: 15_000 },
         stdout: 'ignore',
         stderr: 'pipe',
     }, {
