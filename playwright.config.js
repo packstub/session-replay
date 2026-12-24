@@ -60,6 +60,9 @@ const STATE = (process.env.SESSION_REPLAY_E2E_STATE ||= ownState());
 export default defineConfig({
     testDir: 'tests/e2e',
     timeout: 120_000,
+    // The whole run on CI: a test that hangs past its own timeout (a browser that never closes) fails the run with
+    // a report instead of holding the runner until the job is cancelled.
+    globalTimeout: process.env.CI ? 12 * 60_000 : 0,
     expect: { timeout: 20_000 },
     // One worker: the tests share the workbench database.
     workers: 1,
