@@ -123,6 +123,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    # A run takes about three minutes. Without a limit a hung browser holds the runner for GitHub's six hours
+    # (2026-12-11 and 2026-12-18); Playwright's own limit (playwright.config.js) ends it first and keeps the traces.
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
